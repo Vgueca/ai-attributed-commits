@@ -1,0 +1,659 @@
+diff --git a/main.py b/main.py
+index 441b967..2501948 100644
+--- a/main.py
++++ b/main.py
+@@ -37,87 +37,119 @@ def main(input_json: str, out_json: str, conf: Dict, repos_dir: str):
+         fix_commit = commit['fix_commit_hash']
+ 
+         log.info(f'{i + 1} of {tot}: {repo_name} {fix_commit}')
+-        
++
+         issue_date = None
+-        if conf.get('issue_date_filter', None):
++        # A fix found only by its commit message has no report date. The issue-date filter does not apply to it.
++        has_date = 'earliest_issue_date' in commit or 'best_scenario_issue_date' in commit
++        if conf.get('issue_date_filter', None) and has_date:
+             issue_date = parse_issue_date(commit)
+-        
+-        szz_name = conf['szz_name']
+-        if szz_name == 'b':
+-            b_szz = BaseSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = b_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = b_szz.find_bic(fix_commit_hash=fix_commit,
+-                                        impacted_files=imp_files,
+-                                        issue_date_filter=conf.get('issue_date_filter'),
+-                                        issue_date=issue_date)
+-        elif szz_name == 'ag':
+-            ag_szz = AGSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = ag_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = ag_szz.find_bic(fix_commit_hash=fix_commit,
+-                                        impacted_files=imp_files,
+-                                        max_change_size=conf.get('max_change_size'),
+-                                        issue_date_filter=conf.get('issue_date_filter'),
+-                                        issue_date=issue_date)
+-        elif szz_name == 'ma':
+-            ma_szz = MASZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = ma_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = ma_szz.find_bic(fix_commit_hash=fix_commit,
+-                                        impacted_files=imp_files,
+-                                        max_change_size=conf.get('max_change_size'),
+-                                        detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
+-                                        issue_date_filter=conf.get('issue_date_filter'),
+-                                        issue_date=issue_date,
+-                                        filter_revert_commits=conf.get('filter_revert_commits', False))
+-        elif szz_name == 'r':
+-            r_szz = RSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = r_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = r_szz.find_bic(fix_commit_hash=fix_commit,
+-                                        impacted_files=imp_files,
+-                                        max_change_size=conf.get('max_change_size'),
+-                                        detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
+-                                        issue_date_filter=conf.get('issue_date_filter'),
+-                                        issue_date=issue_date,
+-                                        filter_revert_commits=conf.get('filter_revert_commits', False))
+-        elif szz_name == 'l':
+-            l_szz = LSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = l_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = l_szz.find_bic(fix_commit_hash=fix_commit,
+-                                        impacted_files=imp_files,
+-                                        max_change_size=conf.get('max_change_size'),
+-                                        detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
+-                                        issue_date_filter=conf.get('issue_date_filter'),
+-                                        issue_date=issue_date,
+-                                        filter_revert_commits=conf.get('filter_revert_commits', False))
+-        elif szz_name == 'ra':
+-            ra_szz = RASZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = ra_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = ra_szz.find_bic(fix_commit_hash=fix_commit,
+-                                        impacted_files=imp_files,
+-                                        max_change_size=conf.get('max_change_size'),
+-                                        detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
+-                                        issue_date_filter=conf.get('issue_date_filter'),
+-                                        issue_date=issue_date,
+-                                        filter_revert_commits=conf.get('filter_revert_commits', False))
+-        elif szz_name == 'pd':
+-            pd_szz = PyDrillerSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            imp_files = pd_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
+-            bug_inducing_commits = pd_szz.find_bic(fix_commit_hash=fix_commit,
+-                                                   impacted_files=imp_files,
+-                                                   issue_date_filter=conf.get('issue_date_filter'),
+-                                                   issue_date=issue_date)
+-        elif szz_name == 'a':
+-            a_szz = ASZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            bug_inducing_commits = a_szz.start(fix_commit_hash=fix_commit, commit_issue_date=issue_date, **conf)
+-
+-        elif szz_name == 'df':
+-            df_szz = DFSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
+-            bug_inducing_commits = df_szz.start(fix_commit_hash=fix_commit, commit_issue_date=issue_date, **conf)
+-
+-        else:
+-            log.info(f'SZZ implementation not found: {szz_name}')
+-            exit(-3)
+-
+-        log.info(f"result: {bug_inducing_commits}")
++        date_filter = bool(conf.get('issue_date_filter')) and issue_date is not None
++
++        try:
++            szz_name = conf['szz_name']
++            if szz_name == 'b':
++                b_szz = BaseSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = b_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                bug_inducing_commits = b_szz.find_bic(fix_commit_hash=fix_commit,
++                                            impacted_files=imp_files,
++                                            issue_date_filter=conf.get('issue_date_filter'),
++                                            issue_date=issue_date)
++            elif szz_name == 'ag':
++                ag_szz = AGSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = ag_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                bug_inducing_commits = ag_szz.find_bic(fix_commit_hash=fix_commit,
++                                            impacted_files=imp_files,
++                                            max_change_size=conf.get('max_change_size'),
++                                            issue_date_filter=conf.get('issue_date_filter'),
++                                            issue_date=issue_date)
++            elif szz_name == 'ma':
++                ma_szz = MASZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = ma_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                bug_inducing_commits = ma_szz.find_bic(fix_commit_hash=fix_commit,
++                                            impacted_files=imp_files,
++                                            max_change_size=conf.get('max_change_size'),
++                                            detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
++                                            issue_date_filter=conf.get('issue_date_filter'),
++                                            issue_date=issue_date,
++                                            filter_revert_commits=conf.get('filter_revert_commits', False))
++            elif szz_name == 'r':
++                r_szz = RSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = r_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                # Forward the R-SZZ options of the configuration. Their defaults keep the original behaviour.
++                rszz_options = {k: conf[k] for k in ('cap_counts', 'max_change_lines', 'over_cap_policy', 'latest_tie_break',
++                                                     'detect_move_within_file') if k in conf}
++                bug_inducing_commits = r_szz.find_bic(fix_commit_hash=fix_commit,
++                                            impacted_files=imp_files,
++                                            max_change_size=conf.get('max_change_size'),
++                                            detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
++                                            issue_date_filter=date_filter,
++                                            issue_date=issue_date,
++                                            filter_revert_commits=conf.get('filter_revert_commits', False),
++                                            **rszz_options)
++                if rszz_options:
++                    # Store every candidate, the over-cap commits met, the reason and the fix date.
++                    cands = sorted(((c.hexsha, int(c.committed_date)) for c in getattr(r_szz, 'last_candidates', set()) if c),
++                                   key=lambda x: (x[1], x[0]))
++                    chosen = [c.hexsha for c in bug_inducing_commits if c]
++                    over = sorted(getattr(r_szz, 'last_over_cap', set()))
++                    bugfix_commits[i]["candidates"] = cands
++                    bugfix_commits[i]["over_cap_met"] = over
++                    bugfix_commits[i]["reason"] = ("latest" if chosen else
++                                                   "over_cap" if cands and cands[-1][0] in set(over) else "no_candidate")
++                    bugfix_commits[i]["fix_commit_time"] = int(r_szz.repository.commit(fix_commit).committed_date)
++                    bugfix_commits[i]["issue_date_filter_applied"] = date_filter
++            elif szz_name == 'l':
++                l_szz = LSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = l_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                bug_inducing_commits = l_szz.find_bic(fix_commit_hash=fix_commit,
++                                            impacted_files=imp_files,
++                                            max_change_size=conf.get('max_change_size'),
++                                            detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
++                                            issue_date_filter=conf.get('issue_date_filter'),
++                                            issue_date=issue_date,
++                                            filter_revert_commits=conf.get('filter_revert_commits', False))
++            elif szz_name == 'ra':
++                ra_szz = RASZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = ra_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                bug_inducing_commits = ra_szz.find_bic(fix_commit_hash=fix_commit,
++                                            impacted_files=imp_files,
++                                            max_change_size=conf.get('max_change_size'),
++                                            detect_move_from_other_files=DetectLineMoved(conf.get('detect_move_from_other_files')),
++                                            issue_date_filter=conf.get('issue_date_filter'),
++                                            issue_date=issue_date,
++                                            filter_revert_commits=conf.get('filter_revert_commits', False))
++            elif szz_name == 'pd':
++                pd_szz = PyDrillerSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                imp_files = pd_szz.get_impacted_files(fix_commit_hash=fix_commit, file_ext_to_parse=conf.get('file_ext_to_parse'), only_deleted_lines=True)
++                bug_inducing_commits = pd_szz.find_bic(fix_commit_hash=fix_commit,
++                                                       impacted_files=imp_files,
++                                                       issue_date_filter=conf.get('issue_date_filter'),
++                                                       issue_date=issue_date)
++            elif szz_name == 'a':
++                a_szz = ASZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                bug_inducing_commits = a_szz.start(fix_commit_hash=fix_commit, commit_issue_date=issue_date, **conf)
++
++            elif szz_name == 'df':
++                df_szz = DFSZZ(repo_full_name=repo_name, repo_url=repo_url, repos_dir=repos_dir)
++                bug_inducing_commits = df_szz.start(fix_commit_hash=fix_commit, commit_issue_date=issue_date, **conf)
++
++            else:
++                log.info(f'SZZ implementation not found: {szz_name}')
++                exit(-3)
++
++            log.info(f"result: {bug_inducing_commits}")
++
++        except ValueError as e:
++            if "could not be resolved" in str(e) or "missing" in str(e):
++                log.warning(f"Skipping commit {fix_commit}: commit not found in repository")
++                bug_inducing_commits = set()
++            else:
++                raise
++        except Exception as e:
++            log.error(f"Error processing commit {fix_commit}: {e}")
++            bug_inducing_commits = set()
++            bugfix_commits[i]["szz_error"] = f"{type(e).__name__}: {str(e)[:300]}"  # record the error; do not drop it silently
++
+         bugfix_commits[i]["inducing_commit_hash"] = [bic.hexsha for bic in bug_inducing_commits if bic]
+ 
+     if os.path.exists(out_json):
+@@ -136,6 +168,8 @@ if __name__ == "__main__":
+     parser.add_argument('input_json', type=str, help='/path/to/bug-fixes.json')
+     parser.add_argument('conf_file', type=str, help='/path/to/configuration-file.yml')
+     parser.add_argument('repos_dir', type=str, nargs='?', help='/path/to/repo-directory')
++    parser.add_argument('out_dir', type=str, nargs='?', default='out',
++                        help='/path/to/output-directory (default: out/)')
+     args = parser.parse_args()
+ 
+     if not os.path.isfile(args.input_json):
+@@ -151,7 +185,7 @@ if __name__ == "__main__":
+     log.info(f"parsed conf yml '{args.conf_file}': {conf}")
+     szz_name = conf['szz_name']
+ 
+-    out_dir = 'out'
++    out_dir = args.out_dir
+     if not os.path.isdir(out_dir):
+         os.makedirs(out_dir)
+     conf_file_name = Path(args.conf_file).name.split('.')[0]
+diff --git a/options.py b/options.py
+index cb329fe..e621b2b 100644
+--- a/options.py
++++ b/options.py
+@@ -4,4 +4,4 @@ class Options:
+     # Sets the global home of the project (useful for running external tools)
+     PYSZZ_HOME = os.path.dirname(os.path.realpath(__file__))
+ 
+-    TEMP_WORKING_DIR = '_szztemp'
++    TEMP_WORKING_DIR = os.getenv('PYSZZ_TEMP_WORKING_DIR', '_szztemp')
+diff --git a/requirements.txt b/requirements.txt
+index ccb2593..87127af 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,5 +1,5 @@
+ GitPython==3.1.7
+-PyDriller==1.15.2
++PyDriller==2.0
+ PyYAML==5.3.1
+ options==1.4.10
+ testresources==2.0.1
+diff --git a/szz/ag_szz.py b/szz/ag_szz.py
+index ae97400..68d03d5 100644
+--- a/szz/ag_szz.py
++++ b/szz/ag_szz.py
+@@ -3,7 +3,7 @@ import traceback
+ from typing import List, Set
+ from time import time as ts
+ from git import Commit
+-from pydriller import RepositoryMining
++from pydriller import Repository
+ from szz.common.issue_date import filter_by_date
+ from szz.core.abstract_szz import AbstractSZZ, ImpactedFile
+ 
+@@ -23,11 +23,23 @@ class AGSZZ(AbstractSZZ):
+         super().__init__(repo_full_name, repo_url, repos_dir)
+ 
+     def _exclude_commits_by_change_size(self, commit_hash: str, max_change_size: int = 20) -> Set[str]:
++        # Change to upstream: the cap can count Java files and Java changed lines
++        # (cap_counts = "java_files_and_lines", max_change_lines); default = original behaviour.
++        # Change to upstream: the result is cached per instance. find_bic asks again for every blamed line of a
++        # commit that is not excluded, and each call lists the history up to the commit; on files of thousands of
++        # lines this took days. The answer depends only on the commit and the cap, so the result is the same.
++        key = (commit_hash, max_change_size, getattr(self, 'cap_counts', 'all_files'),
++               getattr(self, 'max_change_lines', None))
++        cache = self.__dict__.setdefault('_change_size_cache', {})
++        if key not in cache:
++            cache[key] = self._exclude_commits_by_change_size_uncached(commit_hash, max_change_size)
++        return set(cache[key])
++
++    def _exclude_commits_by_change_size_uncached(self, commit_hash: str, max_change_size: int) -> Set[str]:
+         to_exclude = set()
+-        repo_mining = RepositoryMining(self.repository_path, to_commit=commit_hash, order='reverse').traverse_commits()
+-        for commit in repo_mining:
++        for commit in Repository(self.repository_path, to_commit=commit_hash, order='reverse').traverse_commits():
+             try:
+-                if len(commit.modifications) > max_change_size:
++                if self._over_cap(commit, max_change_size):
+                     to_exclude.add(commit.hash)
+                 else:
+                     break
+@@ -39,6 +51,15 @@ class AGSZZ(AbstractSZZ):
+ 
+         return to_exclude
+ 
++    def _over_cap(self, commit, max_change_size: int) -> bool:
++        """Change to upstream: which commits are over the size cap."""
++        if getattr(self, 'cap_counts', 'all_files') == 'java_files_and_lines':
++            java = [m for m in commit.modified_files if (m.filename or '').endswith('.java')]
++            lines = sum((m.added_lines or 0) + (m.deleted_lines or 0) for m in java)
++            max_lines = getattr(self, 'max_change_lines', None)
++            return len(java) > max_change_size or (max_lines is not None and lines > max_lines)
++        return len(commit.modified_files) > max_change_size
++
+     def _ag_annotate(self, impacted_files: List['ImpactedFile'], rev_pointer: str = 'HEAD^', **kwargs) -> Set[Commit]:
+         blame_data = set()
+         for imp_file in impacted_files:
+diff --git a/szz/common/revert_commits.py b/szz/common/revert_commits.py
+index 9f98f53..d63108e 100644
+--- a/szz/common/revert_commits.py
++++ b/szz/common/revert_commits.py
+@@ -1,13 +1,12 @@
+ import logging as log
+-from pydriller import RepositoryMining
++from pydriller import Repository
+ from typing import Set
+ 
+ 
+ def extract_revert_commits(repository_path: str, commit_hash: str, current_file: str) -> Set[str]:
+     meta_changes = set()
+ 
+-    repo_mining = RepositoryMining(path_to_repo=repository_path, single=commit_hash).traverse_commits()
+-    for commit in repo_mining:
++    for commit in Repository(path_to_repo=repository_path, single=commit_hash).traverse_commits():
+         if commit.msg.startswith("Revert") or "This reverts commit" in commit.msg:
+             log.info(f'exclude meta-change (Revert commit): {current_file} {commit.hash}')
+             meta_changes.add(commit.hash)
+diff --git a/szz/core/abstract_szz.py b/szz/core/abstract_szz.py
+index 3c40d12..646c765 100644
+--- a/szz/core/abstract_szz.py
++++ b/szz/core/abstract_szz.py
+@@ -1,6 +1,8 @@
++import hashlib
+ import logging as log
+ import ntpath
+ import os
++from collections import OrderedDict
+ from abc import ABC, abstractmethod
+ from enum import Enum
+ from shutil import copytree
+@@ -9,7 +11,7 @@ from tempfile import mkdtemp
+ from typing import List, Set
+ 
+ from git import Commit, Repo
+-from pydriller import ModificationType, GitRepository as PyDrillerGitRepo
++from pydriller import ModificationType, Git as PyDrillerGitRepo
+ 
+ from options import Options
+ from szz.core.comment_parser import parse_comments
+@@ -34,6 +36,8 @@ class AbstractSZZ(ABC):
+         :param str repos_dir: temp folder where to clone the given repo
+         """
+         self._repository = None
++        self._file_show_cache = OrderedDict()
++        self._file_show_cache_max_entries = int(os.getenv("PYSZZ_SHOW_CACHE_MAX_ENTRIES", "4096"))
+ 
+         os.makedirs(Options.TEMP_WORKING_DIR, exist_ok=True)
+         self.__temp_dir = mkdtemp(dir=os.path.join(os.getcwd(), Options.TEMP_WORKING_DIR))
+@@ -52,8 +56,29 @@ class AbstractSZZ(ABC):
+ 
+         self._repository = Repo(self._repository_path)
+ 
++    def _get_file_content_at_commit(self, commit_hexsha: str, file_path: str) -> str:
++        """
++        Read file contents at a specific commit with a small per-instance cache.
++
++        pySZZ often asks for the same (commit, path) pair repeatedly while
++        iterating blame entries. Caching here avoids repeated `git show` calls
++        without changing blame semantics.
++        """
++        cache_key = (commit_hexsha, file_path)
++        cached = self._file_show_cache.get(cache_key)
++        if cached is not None:
++            self._file_show_cache.move_to_end(cache_key)
++            return cached
++
++        content = self.repository.git.show(f"{commit_hexsha}:{file_path}")
++        self._file_show_cache[cache_key] = content
++        if len(self._file_show_cache) > self._file_show_cache_max_entries:
++            self._file_show_cache.popitem(last=False)
++        return content
++
+     def __del__(self):
+         log.info("cleanup objects...")
++        self._file_show_cache.clear()
+         self.__cleanup_repo()
+         self.__clear_gitpython()
+ 
+@@ -104,7 +129,7 @@ class AbstractSZZ(ABC):
+         impacted_files = list()
+ 
+         fix_commit = PyDrillerGitRepo(self.repository_path).get_commit(fix_commit_hash)
+-        for mod in fix_commit.modifications:
++        for mod in fix_commit.modified_files:
+             # skip newly added files
+             if not mod.old_path:
+                 continue
+@@ -183,8 +208,8 @@ class AbstractSZZ(ABC):
+         for entry in self.repository.blame_incremental(**kwargs, rev=rev, L=mod_line_ranges, file=file_path):
+             # entry.linenos = input lines to blame (current lines)
+             # entry.orig_lineno = output line numbers from blame (previous commit lines from blame)
++            source_file_content = self._get_file_content_at_commit(entry.commit.hexsha, entry.orig_path)
+             for line_num in entry.orig_linenos:
+-                source_file_content = self.repository.git.show(f"{entry.commit.hexsha}:{entry.orig_path}")
+                 line_str = source_file_content.split('\n')[line_num - 1].strip()
+                 b_data = BlameData(entry.commit, line_num, line_str, entry.orig_path)
+ 
+@@ -239,7 +264,13 @@ class AbstractSZZ(ABC):
+         :returns bool
+         """
+ 
+-        comment_ranges = parse_comments(source_file_content, source_file_name, self.__temp_dir)
++        # Change to upstream: the comment ranges of a file version are cached per instance. They were parsed again
++        # for every blamed line of the file; the ranges depend only on the name and the content.
++        key = (source_file_name, hashlib.sha1(source_file_content.encode('utf-8', 'replace')).hexdigest())
++        cache = self.__dict__.setdefault('_comment_ranges_cache', {})
++        if key not in cache:
++            cache[key] = parse_comments(source_file_content, source_file_name, self.__temp_dir)
++        comment_ranges = cache[key]
+ 
+         for comment_range in comment_ranges:
+             if comment_range.start <= line_num <= comment_range.end:
+diff --git a/szz/core/comment_parser.py b/szz/core/comment_parser.py
+index 6b1b8d4..fd8125f 100644
+--- a/szz/core/comment_parser.py
++++ b/szz/core/comment_parser.py
+@@ -7,6 +7,41 @@ import tempfile
+ 
+ CommentRange = namedtuple('CommentRange', 'start end')
+ srcml_file_ext = ['.c', '.h', '.hh', '.hpp', '.hxx', '.cxx', '.cpp', '.cc', '.cs', '.java']
++# Change to upstream: srcml runs with a time limit, and a run over the limit is retried once with the Java type
++# annotations that stand right before array brackets ("byte @Nullable []") blanked. srcml 1.1.0 never ends on
++# that syntax. Blanking replaces each such annotation with spaces of the same
++# length: comments are recognised by their delimiters, which do not change, and so do not line or column numbers.
++# The retry runs only for files over the limit; every other file is parsed as in upstream. A file that is still
++# over the limit is handled like any other srcml failure in upstream: the error is logged and the file gets no
++# comment ranges.
++SRCML_TIMEOUT_SECONDS = 300
++_ARRAY_TYPE_ANNOTATION = re.compile(r'@[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*(?:\([^()\n]*\))?(?=\s*\[)')
++
++
++def blank_array_type_annotations(text: str) -> str:
++    """The text with every type annotation that stands right before array brackets replaced by spaces."""
++    return _ARRAY_TYPE_ANNOTATION.sub(lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text)
++
++
++def srcml_comment_ranges(path: str):
++    """(comment ranges, status, srcml output) of one srcml run on a file.
++
++    status is 0, srcml's non-zero exit code, 'timeout', or -1 when srcml cannot run. The ranges are read as in
++    upstream: an output line that starts with a comment element gives its start and end lines."""
++    try:
++        run = subprocess.run(['srcml', '--position', path], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
++                             timeout=SRCML_TIMEOUT_SECONDS)
++    except subprocess.TimeoutExpired:
++        return [], 'timeout', [f'srcml timeout after {SRCML_TIMEOUT_SECONDS} s: {path}']
++    except OSError as e:
++        return [], -1, [f'srcml could not run: {e}']
++    out = [line.decode('utf-8', 'replace').strip() for line in run.stdout.splitlines()]
++    if run.returncode != 0:
++        return [], run.returncode, out
++    ranges = [CommentRange(start=int(re.search(r'pos:start="(\d+):', line).groups()[0]),
++                           end=int(re.search(r'pos:end="(\d+):', line).groups()[0]))
++              for line in out if line.strip().startswith("<comment")]
++    return ranges, 0, out
+ 
+ 
+ def parse_comments(file_str: str, file_name: str, temp_dir: str = tempfile.gettempdir()):
+@@ -32,21 +67,18 @@ def parse_comments_srcml(file_str: str, file_name: str, temp_folder: str = tempf
+             os.makedirs(temp_folder)
+ 
+         file_name = os.path.join(temp_folder, 'temp_' + file_name)
++        text = file_str.encode('utf-8', 'replace').decode('utf-8')
+         with open(file_name, 'w') as temp_file:
+-            temp_file.write(file_str.encode('utf-8', 'replace').decode('utf-8'))
+-
+-        process_out = list()
+-        p = subprocess.Popen(f'srcml --position {file_name}', shell=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+-        for line in p.stdout.readlines():
+-            process_out.append(line.decode('utf-8').strip())
+-        status = p.wait()
+-
+-        if status == 0:
+-            for line in process_out:
+-                if line.strip().startswith("<comment"):
+-                    line_comment_ranges.append(CommentRange(start=int(re.search('pos:start="(\d+):', line).groups()[0]),
+-                                                            end=int(re.search('pos:end="(\d+):', line).groups()[0])))
+-        else:
++            temp_file.write(text)
++
++        line_comment_ranges, status, process_out = srcml_comment_ranges(file_name)
++        if status == 'timeout':
++            log.warning(f'srcml timeout after {SRCML_TIMEOUT_SECONDS} s; retrying with array type annotations '
++                        f'blanked: {file_name}')
++            with open(file_name, 'w') as temp_file:
++                temp_file.write(blank_array_type_annotations(text))
++            line_comment_ranges, status, process_out = srcml_comment_ranges(file_name)
++        if status != 0:
+             log.error(process_out)
+ 
+         if os.path.isfile(file_name):
+diff --git a/szz/ma_szz.py b/szz/ma_szz.py
+index 4df5bc0..78741fc 100644
+--- a/szz/ma_szz.py
++++ b/szz/ma_szz.py
+@@ -2,7 +2,7 @@ import logging as log
+ from typing import List, Set
+ from time import time as ts
+ from git import Commit
+-from pydriller import RepositoryMining, ModificationType
++from pydriller import Repository, ModificationType
+ from szz.common.issue_date import filter_by_date
+ from szz.ag_szz import AGSZZ
+ from szz.core.abstract_szz import ImpactedFile, DetectLineMoved
+@@ -40,9 +40,16 @@ class MASZZ(AGSZZ):
+         return any(line.strip().startswith('mode change') and current_file in line for line in git_show_output)
+ 
+     def select_meta_changes(self, commit_hash: str, current_file: str, filter_revert: bool = False) -> Set[str]:
++        # Change to upstream: cached per instance (see AGSZZ._exclude_commits_by_change_size); same result.
++        key = (commit_hash, current_file, filter_revert)
++        cache = self.__dict__.setdefault('_meta_changes_cache', {})
++        if key not in cache:
++            cache[key] = self._select_meta_changes_uncached(commit_hash, current_file, filter_revert)
++        return set(cache[key])
++
++    def _select_meta_changes_uncached(self, commit_hash: str, current_file: str, filter_revert: bool) -> Set[str]:
+         meta_changes = set()
+-        repo_mining = RepositoryMining(path_to_repo=self.repository_path, single=commit_hash).traverse_commits()
+-        for commit in repo_mining:
++        for commit in Repository(path_to_repo=self.repository_path, single=commit_hash).traverse_commits():
+             # ignore revert commits
+             if filter_revert and (commit.msg.startswith("Revert") or "This reverts commit" in commit.msg):
+                 log.info(f'exclude meta-change (Revert commit): {current_file} {commit.hash}')
+@@ -55,7 +62,7 @@ class MASZZ(AGSZZ):
+                 meta_changes.add(commit.hash)
+             else:
+                 try:
+-                    for m in commit.modifications:
++                    for m in commit.modified_files:
+                         if (current_file == m.new_path or current_file == m.old_path) and (m.change_type in self.change_types_to_ignore):
+                             log.info(f'exclude meta-change ({m.change_type}): {current_file} {commit.hash}')
+                             meta_changes.add(commit.hash)
+@@ -65,9 +72,15 @@ class MASZZ(AGSZZ):
+         return meta_changes
+ 
+     def get_merge_commits(self, commit_hash: str) -> Set[str]:
++        # Change to upstream: cached per instance (see AGSZZ._exclude_commits_by_change_size); same result.
++        cache = self.__dict__.setdefault('_merge_commits_cache', {})
++        if commit_hash not in cache:
++            cache[commit_hash] = self._get_merge_commits_uncached(commit_hash)
++        return set(cache[commit_hash])
++
++    def _get_merge_commits_uncached(self, commit_hash: str) -> Set[str]:
+         merge = set()
+-        repo_mining = RepositoryMining(single=commit_hash, path_to_repo=self.repository_path).traverse_commits()
+-        for commit in repo_mining:
++        for commit in Repository(single=commit_hash, path_to_repo=self.repository_path).traverse_commits():
+             try:
+                 if commit.merge:
+                     merge.add(commit.hash)
+@@ -98,6 +111,15 @@ class MASZZ(AGSZZ):
+ 
+         max_change_size = kwargs.get('max_change_size', MASZZ.DEFAULT_MAX_CHANGE_SIZE)
+         filter_revert = kwargs.get('filter_revert_commits', False)
++        # Change to upstream: cap counting and over-cap policy, both switchable.
++        #   over_cap_policy = "pass_through" (original): over-cap commits are ignored by blame, so the
++        #     blame moves to the previous commit that touched the line;
++        #   over_cap_policy = "stop": over-cap commits stay as candidates and are reported in
++        #     self.last_over_cap, so the caller can mark the inducer as not determinable.
++        self.cap_counts = kwargs.get('cap_counts', 'all_files')
++        self.max_change_lines = kwargs.get('max_change_lines', None)
++        over_cap_policy = kwargs.get('over_cap_policy', 'pass_through')
++        self.last_over_cap = set()
+ 
+         params = dict()
+         params['ignore_revs_file_path'] = kwargs.get('ignore_revs_file_path', None)
+@@ -126,7 +148,10 @@ class MASZZ(AGSZZ):
+                 for bd in blame_data:
+                     if bd.commit.hexsha not in new_commits_to_ignore and bd.commit.hexsha not in new_commits_to_ignore_current_file:
+                         if bd.commit.hexsha not in commits_to_ignore_current_file:
+-                            new_commits_to_ignore.update(self._exclude_commits_by_change_size(bd.commit.hexsha, max_change_size=max_change_size))
++                            over = self._exclude_commits_by_change_size(bd.commit.hexsha, max_change_size=max_change_size)
++                            self.last_over_cap.update(over)
++                            if over_cap_policy == 'pass_through':
++                                new_commits_to_ignore.update(over)
+                             new_commits_to_ignore.update(self.get_merge_commits(bd.commit.hexsha))
+                             new_commits_to_ignore_current_file.update(self.select_meta_changes(bd.commit.hexsha, bd.file_path, filter_revert))
+ 
+@@ -141,7 +166,10 @@ class MASZZ(AGSZZ):
+                 commits_to_ignore_current_file.update(new_commits_to_ignore_current_file)
+                 params['ignore_revs_list'] = list(commits_to_ignore_current_file)
+ 
+-            bic.update({bd.commit for bd in blame_data if bd.commit.hexsha not in self._exclude_commits_by_change_size(bd.commit.hexsha, max_change_size)})
++            if over_cap_policy == 'pass_through':
++                bic.update({bd.commit for bd in blame_data if bd.commit.hexsha not in self._exclude_commits_by_change_size(bd.commit.hexsha, max_change_size)})
++            else:
++                bic.update({bd.commit for bd in blame_data})
+ 
+         if kwargs.get('issue_date_filter', False):
+             bic = filter_by_date(bic, kwargs['issue_date'])
+diff --git a/szz/pd_szz.py b/szz/pd_szz.py
+index c76aa18..1ed739c 100644
+--- a/szz/pd_szz.py
++++ b/szz/pd_szz.py
+@@ -1,7 +1,7 @@
+ import logging as log
+ from typing import List, Set
+ from git import Commit
+-from pydriller import GitRepository
++from pydriller import Git as GitRepository
+ from szz.common.issue_date import filter_by_date
+ from szz.core.abstract_szz import AbstractSZZ, ImpactedFile
+ 
+@@ -47,7 +47,7 @@ class PyDrillerSZZ(AbstractSZZ):
+ 
+         gr = GitRepository(self.repository_path)
+         pydriller_fix_commit = gr.get_commit(fix_commit_hash)
+-        for mod in pydriller_fix_commit.modifications:
++        for mod in pydriller_fix_commit.modified_files:
+             if match_files(mod.new_path, impacted_files) or match_files(mod.old_path, impacted_files):
+                 bics_per_mod = gr.get_commits_last_modified_lines(pydriller_fix_commit, mod)
+                 for bic_path, bic_commit_hashes in bics_per_mod.items():
+diff --git a/szz/r_szz.py b/szz/r_szz.py
+index 1764736..3d5f73f 100644
+--- a/szz/r_szz.py
++++ b/szz/r_szz.py
+@@ -26,8 +26,19 @@ class RSZZ(MASZZ):
+     # TODO: add parse and type check on kwargs
+     def find_bic(self, fix_commit_hash: str, impacted_files: List['ImpactedFile'], **kwargs) -> Set[Commit]:
+         bic_candidates = super().find_bic(fix_commit_hash, impacted_files, **kwargs)
++        self.last_candidates = set(bic_candidates)  # kept so the caller can store every candidate
+ 
+-        return {RSZZ.select_latest_commit(bic_candidates)}
++        if kwargs.get('latest_tie_break', 'none') == 'topological':
++            latest = RSZZ.select_latest_commit_deterministic(bic_candidates, self.repository)
++        else:
++            latest = RSZZ.select_latest_commit(bic_candidates)
++        # Change to upstream: under over_cap_policy "stop", a latest candidate over the
++        # size cap means the inducer is not determinable. Return no inducer; never fall back to an older one.
++        if (latest is not None and kwargs.get('over_cap_policy', 'pass_through') == 'stop'
++                and latest.hexsha in getattr(self, 'last_over_cap', set())):
++            log.info(f"latest candidate {latest.hexsha} is over the size cap: inducer not determinable")
++            return set()
++        return {latest}  # as the original: {None} when there is no candidate
+ 
+     @staticmethod
+     def select_latest_commit(bic_candidates: Set[Commit]) -> Commit:
+@@ -37,3 +48,20 @@ class RSZZ(MASZZ):
+             log.info(f"selected bug introducing commit: {latest_bic.hexsha}")
+ 
+         return latest_bic
++
++    @staticmethod
++    def select_latest_commit_deterministic(bic_candidates: Set[Commit], repository) -> Commit:
++        """Latest candidate by committed date; ties (same second, e.g. after a rebase) go to the
++        candidate that descends from the others, then to the largest hash. Change to upstream:
++        `max` over a set breaks ties by set iteration order, which changes between processes."""
++        if not bic_candidates:
++            return None
++        top = max(c.committed_date for c in bic_candidates)
++        tied = sorted((c for c in bic_candidates if c.committed_date == top), key=attrgetter('hexsha'))
++        best = tied[-1]
++        for c in tied:
++            if all(o is c or repository.is_ancestor(o.hexsha, c.hexsha) for o in tied):
++                best = c
++                break
++        log.info(f"selected bug introducing commit: {best.hexsha} ({len(tied)} tied)")
++        return best

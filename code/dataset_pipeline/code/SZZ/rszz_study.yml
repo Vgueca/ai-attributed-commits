@@ -1,0 +1,19 @@
+# R-SZZ settings for Java commits.
+szz_name: r
+
+file_ext_to_parse:
+  - java
+
+issue_date_filter: true  # Discard candidates later than a known report date.
+
+# Count Java files and added plus deleted Java lines.
+max_change_size: 100
+cap_counts: java_files_and_lines
+max_change_lines: 10000
+
+over_cap_policy: stop  # If the latest candidate exceeds a limit, leave the fix unassigned.
+
+latest_tie_break: topological  # Prefer a descendant, then the largest hash.
+
+detect_move_within_file: true
+detect_move_from_other_files: 2

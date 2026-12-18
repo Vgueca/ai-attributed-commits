@@ -1,0 +1,5 @@
+run,design_id,role,profile,question,n_repos,ai_retained,n_pairs,n_metrics_tested,n_significant_bh,n_significant_groups_bh
+P0_W14_OPT3,P0_W14_OPT3,primary,P0,TMD,174,38202,38202,56,29,13
+P1_W14_Dsum_C0p2_Slog_OPT3,P1_W14_Dsum_C0p2_Slog_OPT3,primary,P1,TSMD,154,32649,32649,395,175,50
+P0_W14_OPT3__same_author,P0_W14_OPT3,same author,P0,TMD,112,20987,20987,56,34,12
+P1_W14_Dsum_C0p2_Slog_OPT3__same_author,P1_W14_Dsum_C0p2_Slog_OPT3,same author,P1,TSMD,76,14707,14707,395,149,46

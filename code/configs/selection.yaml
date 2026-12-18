@@ -1,0 +1,12 @@
+# Maximum Java commits in the processing window.
+processing_size_limit: 50000
+
+# If both projects share at least 90% of their Java commits, keep the one with more stars.
+shared_history_exclusions:
+  - full_name: jamorham/xDrip-plus
+    reason: "copy of NightscoutFoundation/xDrip (100% of the commits of each shared; 137 of 137 AI-attributed commits shared); fewer stars (369 vs 1,808)"
+  - full_name: thingsboard/thingsboard-edge
+    reason: "copy of thingsboard/thingsboard (93.9% of its commits and 98.6% of thingsboard's are shared; 58 of 58 AI-attributed commits shared); fewer stars (180 vs 22,581)"
+
+# No project was removed for automated activity alone.
+pipeline_dominated_exclusions: []

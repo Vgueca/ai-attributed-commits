@@ -1,0 +1,46 @@
+# Sampling, split and presentation order.
+seed: 20261013
+
+# Use the first matching candidate rule unless a repository has its own stratum.
+strata:
+  explicit-attribution: ["message:explicit-attribution", "message:agent-task-link"]
+  explicit-context: ["message:explicit-context", "message:model-marker"]
+  ai-generated-assisted: ["message:ai-generated-assisted"]
+  nonterminal: ["message:nonterminal-"]
+  co-authored-by: ["trailer:co-authored-by"]
+  assisted-by: ["trailer:assisted-by"]
+  made-with: ["trailer:made-with"]
+  generated-by: ["trailer:generated-by"]
+  identity: ["author:", "committer:", "identity:"]
+
+# Sample repeated message templates separately.
+repository_strata:
+  graalvm-reachability-metadata: ["oracle/graalvm-reachability-metadata"]
+
+# Targets for each stratum.
+per_stratum_evaluation: 30
+per_stratum_selection: 10
+
+calibration_size: 25  # Separate practice items for the annotators.
+
+judge_input_cap: evidence_window  # Keep the subject, matched text and trailers in long messages.
+
+hca_audit_per_stratum: 100  # Review all available items if fewer qualify.
+
+# Compare each model with all three prompts on the selection sample.
+jury_candidates:
+  - gemma4:31b
+  - gemma4:26b
+  - qwen3.8:27b
+  - muse-glimmer:30b
+  - qwen3.5:27b
+  - glm-4.7-flash
+  - mistral-small3.2:24b
+  - command-a:111b
+  - gpt-oss:120b
+  - nemotron-3.5-lightning:30b
+jury_prompts: [rules, examples, hybrid]
+jury_runs: 3
+jury_size: 2  # One model per family. Both must agree to decide automatically.
+jury_num_predict: 8192  # Maximum output tokens per response.
+jury_num_ctx: 20480  # Context length in tokens.

@@ -1,0 +1,60 @@
+# Study settings for pairing commits within repositories.
+matching:
+  method: optimal_capped
+  reuse_cap: 3  # Maximum pairs per control.
+  churn_scale: log1p
+  acceptance:  # Applied to each repository and design.
+    max_asmd: 0.10  # Maximum imbalance for each matching variable.
+    min_control_ess: 25  # Effective control sample size after reuse.
+    min_matched_ai_commits: 50
+  design_selection:
+    margin_ai_kept: 0.95
+    min_repos_share_of_best: 0.90
+    plateau: true  # Require a qualifying neighbour when possible.
+  primary_designs:
+    P0: P0_W14_OPT3  # Time within 14 days.
+    P1: P1_W14_Dsum_C0p2_Slog_OPT3  # Same window and a 0.20 SD limit on log(1 + Churn).
+
+# Correlation groups for reporting related metrics.
+metric_groups:
+  sample_size: 40000
+  seed: 42
+  threshold: 0.7  # Cut the clustering tree at 1 minus this value.
+  linkage: average
+  min_periods: 1000  # Minimum observations shared by two metrics.
+
+exclusions:
+  shared_commits: count_in_both
+  contamination_filter: exclude  # Omit both groups from the first BAN or OFF date.
+
+screening:
+  frame_min_control_ess: 10  # Used for screening only.
+  min_per_repository: 5
+  share_total: 1000  # Allocate proportionally before applying the minimum.
+  seed: 42
+  bootstrap_iterations: 15000
+  screened_repositories: fp_controls_only  # Only controls cleared by review remain eligible.
+
+inference:
+  bootstrap_iterations: 15000  # Resample repositories.
+  bootstrap_seed: 42
+  fdr_q: 0.05  # Benjamini–Hochberg within each comparison.
+
+rq2:
+  seed: 42
+  min_unique_pairs: 10
+  folds: 5
+  repeats: 10
+  inner_folds: 3  # Tune models on developer groups within training data.
+  fold_metric_groups: {sample_size: 40000, min_periods: 1000}  # Recompute groups for logistic regression.
+  grid:
+    lr: {solver: [liblinear], penalty: [l1, l2], C: [0.1, 1.0, 10.0], class_weight: [null, balanced], max_iter: [2000]}
+    rf: {n_estimators: [300], max_features: [sqrt, 0.5], min_samples_leaf: [1, 5, 10], max_depth: [null, 20],
+         class_weight: [null, balanced]}
+    xgb: {n_estimators: [200, 500], max_depth: [2, 3, 5], learning_rate: [0.03, 0.1], subsample: [0.8],
+          colsample_bytree: [0.8, 1.0], min_child_weight: [1], reg_lambda: [1.0], tree_method: [hist]}
+  models:
+    lr: [all, size_diffusion, author_experience, file_history, code_complexity, lexical_style, comments_formatting_layout]
+    rf: [all, size_diffusion, author_experience, file_history, code_complexity, lexical_style, comments_formatting_layout]
+    xgb: [all, size_diffusion, author_experience, file_history, code_complexity, lexical_style, comments_formatting_layout]
+  drop_refits: [lr, rf, xgb]  # Omit one family at a time in the author-disjoint setting.
